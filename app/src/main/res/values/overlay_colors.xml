@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overlay background colors -->
+    <color name="overlay_background">#F0FFFFFF</color>
+    <color name="overlay_title_color">#FF1976D2</color>
+    <color name="overlay_label_color">#FF757575</color>
+    <color name="overlay_text_color">#FF212121</color>
+    <color name="overlay_translation_color">#FF1976D2</color>
+
+    <!-- Button colors -->
+    <color name="button_text_color">#FF757575</color>
+    <color name="button_primary_text_color">#FFFFFFFF</color>
+
+    <!-- Message background colors -->
+    <color name="message_original_bg">#FFF5F5F5</color>
+    <color name="message_translation_bg">#FFE3F2FD</color>
+</resources>

@@ -64,6 +64,7 @@ import dev.patrickgold.florisboard.lib.uppercase
 import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
+import dev.patrickgold.florisboard.ime.core.GoogleTranslateService
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,11 +77,13 @@ import kotlinx.coroutines.sync.withLock
 import org.florisboard.lib.android.AndroidKeyguardManager
 import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.android.showLongToastSync
+import org.florisboard.lib.android.showShortToast
 import org.florisboard.lib.android.showShortToastSync
 import org.florisboard.lib.android.systemService
 import org.florisboard.lib.kotlin.collectIn
 import org.florisboard.lib.kotlin.collectLatestIn
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.regex.Pattern
 
 private val DoubleSpacePeriodMatcher = """([^.!?‽\s]\s)""".toRegex()
 
@@ -92,6 +95,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private val extensionManager by context.extensionManager()
     private val nlpManager by context.nlpManager()
     private val subtypeManager by context.subtypeManager()
+    private val translateService = GoogleTranslateService()
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     val layoutManager = LayoutManager(context)
@@ -110,6 +114,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     val activeSmartbarEvaluator get() = _activeSmartbarEvaluator.asStateFlow()
     private val _lastCharactersEvaluator = MutableStateFlow<ComputingEvaluator>(DefaultComputingEvaluator)
     val lastCharactersEvaluator get() = _lastCharactersEvaluator.asStateFlow()
+    private var selectedTargetLanguage = "es" // Default Spanish
+    private var longPressDetected = false
+    private val longPressDelay = 500L
 
     val inputEventDispatcher = InputEventDispatcher.new(
         repeatableKeyCodes = intArrayOf(
@@ -383,6 +390,72 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
         }
     }
+    private fun getAllSupportedLanguages(): List<Pair<String, String>> {
+        return listOf(
+            "af" to "Afrikaans", "sq" to "Albanian", "am" to "Amharic", "ar" to "Arabic",
+            "hy" to "Armenian", "az" to "Azerbaijani", "eu" to "Basque", "be" to "Belarusian",
+            "bn" to "Bengali", "bs" to "Bosnian", "bg" to "Bulgarian", "ca" to "Catalan",
+            "ceb" to "Cebuano", "zh" to "Chinese (Simplified)", "zh-tw" to "Chinese (Traditional)",
+            "co" to "Corsican", "hr" to "Croatian", "cs" to "Czech", "da" to "Danish",
+            "nl" to "Dutch", "en" to "English", "eo" to "Esperanto", "et" to "Estonian",
+            "fi" to "Finnish", "fr" to "French", "fy" to "Frisian", "gl" to "Galician",
+            "ka" to "Georgian", "de" to "German", "el" to "Greek", "gu" to "Gujarati",
+            "ht" to "Haitian Creole", "ha" to "Hausa", "haw" to "Hawaiian", "he" to "Hebrew",
+            "hi" to "Hindi", "hmn" to "Hmong", "hu" to "Hungarian", "is" to "Icelandic",
+            "ig" to "Igbo", "id" to "Indonesian", "ga" to "Irish", "it" to "Italian",
+            "ja" to "Japanese", "jw" to "Javanese", "kn" to "Kannada", "kk" to "Kazakh",
+            "km" to "Khmer", "ko" to "Korean", "ku" to "Kurdish", "ky" to "Kyrgyz",
+            "lo" to "Lao", "la" to "Latin", "lv" to "Latvian", "lt" to "Lithuanian",
+            "lb" to "Luxembourgish", "mk" to "Macedonian", "mg" to "Malagasy", "ms" to "Malay",
+            "ml" to "Malayalam", "mt" to "Maltese", "mi" to "Maori", "mr" to "Marathi",
+            "mn" to "Mongolian", "my" to "Myanmar", "ne" to "Nepali", "no" to "Norwegian",
+            "ny" to "Nyanja", "or" to "Odia", "ps" to "Pashto", "fa" to "Persian",
+            "pl" to "Polish", "pt" to "Portuguese", "pa" to "Punjabi", "ro" to "Romanian",
+            "ru" to "Russian", "sm" to "Samoan", "gd" to "Scottish Gaelic", "sr" to "Serbian",
+            "st" to "Sesotho", "sn" to "Shona", "sd" to "Sindhi", "si" to "Sinhala",
+            "sk" to "Slovak", "sl" to "Slovenian", "so" to "Somali", "es" to "Spanish",
+            "su" to "Sundanese", "sw" to "Swahili", "sv" to "Swedish", "tl" to "Tagalog",
+            "tg" to "Tajik", "ta" to "Tamil", "tt" to "Tatar", "te" to "Telugu",
+            "th" to "Thai", "tr" to "Turkish", "tk" to "Turkmen", "uk" to "Ukrainian",
+            "ur" to "Urdu", "ug" to "Uyghur", "uz" to "Uzbek", "vi" to "Vietnamese",
+            "cy" to "Welsh", "xh" to "Xhosa", "yi" to "Yiddish", "yo" to "Yoruba", "zu" to "Zulu"
+        )
+    }
+
+    private fun handleTranslateButtonPress() {
+        longPressDetected = false
+
+        scope.launch {
+            kotlinx.coroutines.delay(longPressDelay)
+            if (!longPressDetected) {
+                longPressDetected = true
+                showLanguageSelection()
+            }
+        }
+    }
+
+    private fun handleTranslateButtonRelease() {
+        scope.launch {
+            kotlinx.coroutines.delay(50)
+            if (!longPressDetected) {
+                handleTranslation()
+            }
+        }
+    }
+
+    private fun showLanguageSelection() {
+        val languages = getAllSupportedLanguages()
+        val currentIndex = languages.indexOfFirst { it.first == selectedTargetLanguage }
+        val nextIndex = (currentIndex + 1) % languages.size
+
+        selectedTargetLanguage = languages[nextIndex].first
+        val languageName = languages[nextIndex].second
+
+        appContext.showShortToastSync("Target: $languageName (${nextIndex + 1}/${languages.size})")
+
+        val prefs = appContext.getSharedPreferences("translation_settings", Context.MODE_PRIVATE)
+        prefs.edit().putString("target_language", selectedTargetLanguage).apply()
+    }
 
     /**
      * Handles a [KeyCode.CLIPBOARD_SELECT] event.
@@ -543,7 +616,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         // Skip handling changing to characters keyboard and double space periods
         // TODO: this is whether we commit space after selecting candidate. Should be determined by SuggestionProvider
         if (!subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace &&
-                candidate != null) { /* Do nothing */ } else {
+            candidate != null) { /* Do nothing */ } else {
             editorInstance.commitText(KeyCode.SPACE.toChar().toString())
         }
     }
@@ -577,7 +650,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
         // TODO: this is whether we commit space after selecting candidate. Should be determined by SuggestionProvider
         if (!subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace &&
-                candidate != null) { /* Do nothing */ } else {
+            candidate != null) { /* Do nothing */ } else {
             editorInstance.commitText(KeyCode.SPACE.toChar().toString())
         }
     }
@@ -676,6 +749,185 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         activeState.isCharHalfWidth = true
     }
 
+    /**
+     * Handles a [KeyCode.TRANSLATE] event - ChatLingua Translation Feature
+     */
+    private fun handleTranslation() {
+        scope.launch {
+            try {
+                val textToTranslate = getTextToTranslate()
+                if (textToTranslate.isEmpty()) {
+                    appContext.showShortToast("No text to translate")
+                    return@launch
+                }
+
+                appContext.showShortToast("Translating: '$textToTranslate'...")
+
+                val translatedText = translateService.translateText(
+                    text = textToTranslate,
+                    targetLanguage = "en",
+                    sourceLanguage = "auto"
+                )
+
+                if (translatedText.isNotEmpty()) {
+                    appContext.showShortToast("Translation received: '$translatedText'") // ADD THIS
+                    replaceSelectedTextWith(translatedText)
+                    appContext.showShortToast("Text replacement attempted") // ADD THIS
+                } else {
+                    appContext.showShortToast("No translation received") // ADD THIS
+                }
+            } catch (e: Exception) {
+                appContext.showShortToast("Translation error: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Handles translation to specific languages - ChatLingua Feature
+     */
+    private fun handleTranslationToLanguage(targetLanguage: String) {
+        scope.launch {
+            try {
+                val textToTranslate = getTextToTranslate()
+                if (textToTranslate.isEmpty()) {
+                    appContext.showShortToastSync("No text to translate")
+                    return@launch
+                }
+
+                val languageName = getLanguageName(targetLanguage)
+                appContext.showShortToastSync("Translating to $languageName...")
+
+                val translatedText = translateService.translateText(
+                    text = textToTranslate,
+                    targetLanguage = targetLanguage,
+                    sourceLanguage = "auto"
+                )
+
+                if (translatedText.isNotEmpty()) {
+                    replaceSelectedTextWith(translatedText)
+                    appContext.showShortToastSync("Translated: '$translatedText'")
+                } else {
+                    appContext.showShortToastSync("Translation failed")
+                }
+            } catch (e: Exception) {
+                appContext.showShortToastSync("Translation error: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Handles a [KeyCode.LANGUAGE_PICKER] event.
+     */
+    private fun handleLanguagePicker() {
+        lastToastReference.get()?.cancel()
+        lastToastReference = WeakReference(
+            appContext.showShortToastSync("Language picker - Coming soon!")
+        )
+    }
+
+    // TRANSLATION HELPER METHODS - ChatLingua Feature
+
+    /**
+     * Get text to translate - either selected text or word under cursor
+     */
+    private fun getTextToTranslate(): String {
+        val selection = editorInstance.activeContent.selection
+        val content = editorInstance.activeContent
+
+        // If text is selected, translate the selection
+        if (selection.isSelectionMode) {
+            val selectedText = content.text.substring(selection.start, selection.end)
+            return selectedText
+        }
+
+        // If no selection, find word under cursor
+        val cursor = selection.start
+        val text = content.text.toString()
+
+        if (cursor <= 0 || text.isEmpty()) return ""
+
+        // Find word boundaries around cursor
+        val wordPattern = Pattern.compile("\\b\\w+\\b")
+        val matcher = wordPattern.matcher(text)
+
+        while (matcher.find()) {
+            val start = matcher.start()
+            val end = matcher.end()
+
+            // Check if cursor is within this word
+            if (cursor >= start && cursor <= end) {
+                return matcher.group()
+            }
+        }
+
+        return ""
+    }
+
+    /**
+     * Replace selected text or word under cursor with translation
+     */
+    private fun replaceSelectedTextWith(translatedText: String) {
+        val selection = editorInstance.activeContent.selection
+        val content = editorInstance.activeContent
+
+        // If text is selected, replace selection
+        if (selection.isSelectionMode) {
+            appContext.showShortToastSync("About to replace with: '$translatedText'")
+            editorInstance.commitText(translatedText)
+            return
+        }
+
+        // If no selection, find and replace word under cursor
+        val cursor = selection.start
+        val text = content.text.toString()
+
+        if (cursor <= 0 || text.isEmpty()) {
+            editorInstance.commitText(translatedText)
+            return
+        }
+
+        // Find word boundaries around cursor
+        val wordPattern = Pattern.compile("\\b\\w+\\b")
+        val matcher = wordPattern.matcher(text)
+
+        while (matcher.find()) {
+            val start = matcher.start()
+            val end = matcher.end()
+
+            // Check if cursor is within this word
+            if (cursor >= start && cursor <= end) {
+                // Select the word and replace it
+                editorInstance.setSelection(start, end)
+                editorInstance.commitText(translatedText)
+                return
+            }
+        }
+
+        // If no word found, just insert at cursor
+        editorInstance.commitText(translatedText)
+    }
+
+    /**
+     * Get human-readable language name from language code
+     */
+    private fun getLanguageName(languageCode: String): String {
+        return when (languageCode) {
+            "en" -> "English"
+            "es" -> "Spanish"
+            "fr" -> "French"
+            "de" -> "German"
+            "hi" -> "Hindi"
+            "zh" -> "Chinese"
+            "ja" -> "Japanese"
+            "ko" -> "Korean"
+            "ar" -> "Arabic"
+            "ru" -> "Russian"
+            "pt" -> "Portuguese"
+            "it" -> "Italian"
+            else -> languageCode.uppercase()
+        }
+    }
+
     override fun onInputKeyDown(data: KeyData) {
         when (data.code) {
             KeyCode.ARROW_DOWN,
@@ -772,6 +1024,14 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.TOGGLE_INCOGNITO_MODE -> scope.launch { handleToggleIncognitoMode() }
             KeyCode.TOGGLE_AUTOCORRECT -> handleToggleAutocorrect()
             KeyCode.UNDO -> editorInstance.performUndo()
+            // ChatLingua Translation Keys
+            KeyCode.TRANSLATE -> handleTranslation()
+            KeyCode.TRANSLATE_TO_ENGLISH -> handleTranslationToLanguage("en")
+            KeyCode.TRANSLATE_TO_SPANISH -> handleTranslationToLanguage("es")
+            KeyCode.TRANSLATE_TO_FRENCH -> handleTranslationToLanguage("fr")
+            KeyCode.TRANSLATE_TO_GERMAN -> handleTranslationToLanguage("de")
+            KeyCode.TRANSLATE_TO_HINDI -> handleTranslationToLanguage("hi")
+            KeyCode.LANGUAGE_PICKER -> handleLanguagePicker()
             KeyCode.VIEW_CHARACTERS -> activeState.keyboardMode = KeyboardMode.CHARACTERS
             KeyCode.VIEW_NUMERIC -> activeState.keyboardMode = KeyboardMode.NUMERIC
             KeyCode.VIEW_NUMERIC_ADVANCED -> activeState.keyboardMode = KeyboardMode.NUMERIC_ADVANCED

@@ -23,4 +23,6 @@
     <color name="windowBackground">#FAFAFA</color><!-- Gray 50 -->
 
     <color name="florisApp_windowBackground">#FFFFFFFF</color>
+    <color name="smartbar_bg">#A9A9A9</color> <!-- darker gray -->
+    <color name="smartbar_text">#000000</color> <!-- black -->
 </resources>

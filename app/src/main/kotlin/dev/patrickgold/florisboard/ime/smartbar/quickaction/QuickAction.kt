@@ -77,37 +77,45 @@ fun QuickAction.keyData(): KeyData {
 @Composable
 fun QuickAction.computeDisplayName(evaluator: ComputingEvaluator): String {
     return when (this) {
-        is QuickAction.InsertKey -> stringRes(when (data.code) {
-            KeyCode.ARROW_UP -> R.string.quick_action__arrow_up
-            KeyCode.ARROW_DOWN -> R.string.quick_action__arrow_down
-            KeyCode.ARROW_LEFT -> R.string.quick_action__arrow_left
-            KeyCode.ARROW_RIGHT -> R.string.quick_action__arrow_right
-            KeyCode.CLIPBOARD_CLEAR_PRIMARY_CLIP -> R.string.quick_action__clipboard_clear_primary_clip
-            KeyCode.CLIPBOARD_COPY -> R.string.quick_action__clipboard_copy
-            KeyCode.CLIPBOARD_CUT -> R.string.quick_action__clipboard_cut
-            KeyCode.CLIPBOARD_PASTE -> R.string.quick_action__clipboard_paste
-            KeyCode.CLIPBOARD_SELECT_ALL -> R.string.quick_action__clipboard_select_all
-            KeyCode.FORWARD_DELETE -> R.string.quick_action__forward_delete
-            KeyCode.IME_UI_MODE_CLIPBOARD -> R.string.quick_action__ime_ui_mode_clipboard
-            KeyCode.IME_UI_MODE_MEDIA -> R.string.quick_action__ime_ui_mode_media
-            KeyCode.LANGUAGE_SWITCH -> R.string.quick_action__language_switch
-            KeyCode.SETTINGS -> R.string.quick_action__settings
-            KeyCode.UNDO -> R.string.quick_action__undo
-            KeyCode.REDO -> R.string.quick_action__redo
-            KeyCode.TOGGLE_ACTIONS_OVERFLOW -> R.string.quick_action__toggle_actions_overflow
-            KeyCode.TOGGLE_INCOGNITO_MODE -> R.string.quick_action__toggle_incognito_mode
-            KeyCode.TOGGLE_AUTOCORRECT -> R.string.quick_action__toggle_autocorrect
-            KeyCode.VOICE_INPUT -> R.string.quick_action__voice_input
+        is QuickAction.InsertKey -> when (data.code) {
+            KeyCode.ARROW_UP -> stringRes(R.string.quick_action__arrow_up)
+            KeyCode.ARROW_DOWN -> stringRes(R.string.quick_action__arrow_down)
+            KeyCode.ARROW_LEFT -> stringRes(R.string.quick_action__arrow_left)
+            KeyCode.ARROW_RIGHT -> stringRes(R.string.quick_action__arrow_right)
+            KeyCode.CLIPBOARD_CLEAR_PRIMARY_CLIP -> stringRes(R.string.quick_action__clipboard_clear_primary_clip)
+            KeyCode.CLIPBOARD_COPY -> stringRes(R.string.quick_action__clipboard_copy)
+            KeyCode.CLIPBOARD_CUT -> stringRes(R.string.quick_action__clipboard_cut)
+            KeyCode.CLIPBOARD_PASTE -> stringRes(R.string.quick_action__clipboard_paste)
+            KeyCode.CLIPBOARD_SELECT_ALL -> stringRes(R.string.quick_action__clipboard_select_all)
+            KeyCode.FORWARD_DELETE -> stringRes(R.string.quick_action__forward_delete)
+            KeyCode.IME_UI_MODE_CLIPBOARD -> stringRes(R.string.quick_action__ime_ui_mode_clipboard)
+            KeyCode.IME_UI_MODE_MEDIA -> stringRes(R.string.quick_action__ime_ui_mode_media)
+            KeyCode.LANGUAGE_SWITCH -> stringRes(R.string.quick_action__language_switch)
+            KeyCode.SETTINGS -> stringRes(R.string.quick_action__settings)
+            KeyCode.UNDO -> stringRes(R.string.quick_action__undo)
+            KeyCode.REDO -> stringRes(R.string.quick_action__redo)
+            KeyCode.TOGGLE_ACTIONS_OVERFLOW -> stringRes(R.string.quick_action__toggle_actions_overflow)
+            KeyCode.TOGGLE_INCOGNITO_MODE -> stringRes(R.string.quick_action__toggle_incognito_mode)
+            KeyCode.TOGGLE_AUTOCORRECT -> stringRes(R.string.quick_action__toggle_autocorrect)
+            KeyCode.VOICE_INPUT -> stringRes(R.string.quick_action__voice_input)
             // TODO: In the future this will be merged into the resize keyboard panel, for now it is a separate action
-            KeyCode.TOGGLE_COMPACT_LAYOUT -> R.string.quick_action__one_handed_mode
+            KeyCode.TOGGLE_COMPACT_LAYOUT -> stringRes(R.string.quick_action__one_handed_mode)
             KeyCode.DRAG_MARKER -> if (evaluator.state.debugShowDragAndDropHelpers) {
-                R.string.quick_action__drag_marker
+                stringRes(R.string.quick_action__drag_marker)
             } else {
-                R.string.general__empty_string
+                stringRes(R.string.general__empty_string)
             }
-            KeyCode.NOOP -> R.string.quick_action__noop
-            else -> R.string.general__invalid_fatal
-        })
+            KeyCode.NOOP -> stringRes(R.string.quick_action__noop)
+            // ChatLingua Translation Actions
+            KeyCode.TRANSLATE -> "Translate"
+            KeyCode.TRANSLATE_TO_ENGLISH -> "To English"
+            KeyCode.TRANSLATE_TO_SPANISH -> "To Spanish"
+            KeyCode.TRANSLATE_TO_FRENCH -> "To French"
+            KeyCode.TRANSLATE_TO_GERMAN -> "To German"
+            KeyCode.TRANSLATE_TO_HINDI -> "To Hindi"
+            KeyCode.LANGUAGE_PICKER -> "Languages"
+            else -> stringRes(R.string.general__invalid_fatal)
+        }
         is QuickAction.InsertText -> data
     }
 }
@@ -115,36 +123,44 @@ fun QuickAction.computeDisplayName(evaluator: ComputingEvaluator): String {
 @Composable
 fun QuickAction.computeTooltip(evaluator: ComputingEvaluator): String {
     return when (this) {
-        is QuickAction.InsertKey -> stringRes(when (data.code) {
-            KeyCode.ARROW_UP -> R.string.quick_action__arrow_up__tooltip
-            KeyCode.ARROW_DOWN -> R.string.quick_action__arrow_down__tooltip
-            KeyCode.ARROW_LEFT -> R.string.quick_action__arrow_left__tooltip
-            KeyCode.ARROW_RIGHT -> R.string.quick_action__arrow_right__tooltip
-            KeyCode.CLIPBOARD_CLEAR_PRIMARY_CLIP -> R.string.quick_action__clipboard_clear_primary_clip__tooltip
-            KeyCode.CLIPBOARD_COPY -> R.string.quick_action__clipboard_copy__tooltip
-            KeyCode.CLIPBOARD_CUT -> R.string.quick_action__clipboard_cut__tooltip
-            KeyCode.CLIPBOARD_PASTE -> R.string.quick_action__clipboard_paste__tooltip
-            KeyCode.CLIPBOARD_SELECT_ALL -> R.string.quick_action__clipboard_select_all__tooltip
-            KeyCode.IME_UI_MODE_CLIPBOARD -> R.string.quick_action__ime_ui_mode_clipboard__tooltip
-            KeyCode.IME_UI_MODE_MEDIA -> R.string.quick_action__ime_ui_mode_media__tooltip
-            KeyCode.LANGUAGE_SWITCH -> R.string.quick_action__language_switch__tooltip
-            KeyCode.SETTINGS -> R.string.quick_action__settings__tooltip
-            KeyCode.UNDO -> R.string.quick_action__undo__tooltip
-            KeyCode.REDO -> R.string.quick_action__redo__tooltip
-            KeyCode.TOGGLE_ACTIONS_OVERFLOW -> R.string.quick_action__toggle_actions_overflow__tooltip
-            KeyCode.TOGGLE_INCOGNITO_MODE -> R.string.quick_action__toggle_incognito_mode__tooltip
-            KeyCode.TOGGLE_AUTOCORRECT -> R.string.quick_action__toggle_autocorrect__tooltip
-            KeyCode.VOICE_INPUT -> R.string.quick_action__voice_input__tooltip
+        is QuickAction.InsertKey -> when (data.code) {
+            KeyCode.ARROW_UP -> stringRes(R.string.quick_action__arrow_up__tooltip)
+            KeyCode.ARROW_DOWN -> stringRes(R.string.quick_action__arrow_down__tooltip)
+            KeyCode.ARROW_LEFT -> stringRes(R.string.quick_action__arrow_left__tooltip)
+            KeyCode.ARROW_RIGHT -> stringRes(R.string.quick_action__arrow_right__tooltip)
+            KeyCode.CLIPBOARD_CLEAR_PRIMARY_CLIP -> stringRes(R.string.quick_action__clipboard_clear_primary_clip__tooltip)
+            KeyCode.CLIPBOARD_COPY -> stringRes(R.string.quick_action__clipboard_copy__tooltip)
+            KeyCode.CLIPBOARD_CUT -> stringRes(R.string.quick_action__clipboard_cut__tooltip)
+            KeyCode.CLIPBOARD_PASTE -> stringRes(R.string.quick_action__clipboard_paste__tooltip)
+            KeyCode.CLIPBOARD_SELECT_ALL -> stringRes(R.string.quick_action__clipboard_select_all__tooltip)
+            KeyCode.IME_UI_MODE_CLIPBOARD -> stringRes(R.string.quick_action__ime_ui_mode_clipboard__tooltip)
+            KeyCode.IME_UI_MODE_MEDIA -> stringRes(R.string.quick_action__ime_ui_mode_media__tooltip)
+            KeyCode.LANGUAGE_SWITCH -> stringRes(R.string.quick_action__language_switch__tooltip)
+            KeyCode.SETTINGS -> stringRes(R.string.quick_action__settings__tooltip)
+            KeyCode.UNDO -> stringRes(R.string.quick_action__undo__tooltip)
+            KeyCode.REDO -> stringRes(R.string.quick_action__redo__tooltip)
+            KeyCode.TOGGLE_ACTIONS_OVERFLOW -> stringRes(R.string.quick_action__toggle_actions_overflow__tooltip)
+            KeyCode.TOGGLE_INCOGNITO_MODE -> stringRes(R.string.quick_action__toggle_incognito_mode__tooltip)
+            KeyCode.TOGGLE_AUTOCORRECT -> stringRes(R.string.quick_action__toggle_autocorrect__tooltip)
+            KeyCode.VOICE_INPUT -> stringRes(R.string.quick_action__voice_input__tooltip)
             // TODO: In the future this will be merged into the resize keyboard panel, for now it is a separate action
-            KeyCode.TOGGLE_COMPACT_LAYOUT -> R.string.quick_action__one_handed_mode__tooltip
+            KeyCode.TOGGLE_COMPACT_LAYOUT -> stringRes(R.string.quick_action__one_handed_mode__tooltip)
             KeyCode.DRAG_MARKER -> if (evaluator.state.debugShowDragAndDropHelpers) {
-                R.string.quick_action__drag_marker__tooltip
+                stringRes(R.string.quick_action__drag_marker__tooltip)
             } else {
-                R.string.general__empty_string
+                stringRes(R.string.general__empty_string)
             }
-            KeyCode.NOOP -> R.string.quick_action__noop__tooltip
-            else -> R.string.general__invalid_fatal
-        })
+            KeyCode.NOOP -> stringRes(R.string.quick_action__noop__tooltip)
+            // ChatLingua Translation Actions
+            KeyCode.TRANSLATE -> "Translate selected text"
+            KeyCode.TRANSLATE_TO_ENGLISH -> "Translate to English"
+            KeyCode.TRANSLATE_TO_SPANISH -> "Translate to Spanish"
+            KeyCode.TRANSLATE_TO_FRENCH -> "Translate to French"
+            KeyCode.TRANSLATE_TO_GERMAN -> "Translate to German"
+            KeyCode.TRANSLATE_TO_HINDI -> "Translate to Hindi"
+            KeyCode.LANGUAGE_PICKER -> "Choose target language"
+            else -> stringRes(R.string.general__invalid_fatal)
+        }
         is QuickAction.InsertText -> "Insert text '$data'"
     }
 }

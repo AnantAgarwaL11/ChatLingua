@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="16dp"
+    android:background="@drawable/overlay_background"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- Header with close button -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Translation"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#FF1976D2" />
+
+        <TextView
+            android:id="@+id/closeButton"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:text="✕"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:background="@drawable/close_button_background"
+            android:textColor="#FF757575"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+    <!-- Original message -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Original:"
+        android:textSize="12sp"
+        android:textColor="#FF757575" />
+
+    <TextView
+        android:id="@+id/originalText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="14sp"
+        android:textColor="#FF212121"
+        android:background="@drawable/message_background_original"
+        android:padding="12dp" />
+
+    <!-- Translated message -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Translation:"
+        android:textSize="12sp"
+        android:textColor="#FF757575" />
+
+    <TextView
+        android:id="@+id/translatedText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="14sp"
+        android:textColor="#FF1976D2"
+        android:background="@drawable/message_background_translation"
+        android:padding="12dp"
+        android:text="Translating..." />
+
+    <!-- Action buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <TextView
+            android:id="@+id/copyButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:text="Copy"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:background="@drawable/button_background"
+            android:textColor="#FF757575"
+            android:paddingHorizontal="16dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/replyButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Reply"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:background="@drawable/button_background_primary"
+            android:textColor="#FFFFFFFF"
+            android:paddingHorizontal="16dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+</LinearLayout>

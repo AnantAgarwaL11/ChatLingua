@@ -149,6 +149,13 @@ data class TextKeyData(
                 TOGGLE_ACTIONS_EDITOR,
                 TOGGLE_INCOGNITO_MODE,
                 TOGGLE_AUTOCORRECT,
+                TRANSLATE,
+                TRANSLATE_TO_ENGLISH,
+                TRANSLATE_TO_SPANISH,
+                TRANSLATE_TO_FRENCH,
+                TRANSLATE_TO_GERMAN,
+                TRANSLATE_TO_HINDI,
+                LANGUAGE_PICKER,
             )
         }
 
@@ -518,6 +525,49 @@ data class TextKeyData(
             type = KeyType.FUNCTION,
             code = KeyCode.TOGGLE_AUTOCORRECT,
             label = "toggle_autocorrect",
+        )
+
+        /** Predefined key data for [KeyCode.TRANSLATE] */
+        val TRANSLATE = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TRANSLATE,
+            label = "translate",
+        )
+        /** Predefined key data for [KeyCode.TRANSLATE_TO_ENGLISH] */
+        val TRANSLATE_TO_ENGLISH = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TRANSLATE_TO_ENGLISH,
+            label = "translate_to_english",
+        )
+        /** Predefined key data for [KeyCode.TRANSLATE_TO_SPANISH] */
+        val TRANSLATE_TO_SPANISH = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TRANSLATE_TO_SPANISH,
+            label = "translate_to_spanish",
+        )
+        /** Predefined key data for [KeyCode.TRANSLATE_TO_FRENCH] */
+        val TRANSLATE_TO_FRENCH = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TRANSLATE_TO_FRENCH,
+            label = "translate_to_french",
+        )
+        /** Predefined key data for [KeyCode.TRANSLATE_TO_GERMAN] */
+        val TRANSLATE_TO_GERMAN = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TRANSLATE_TO_GERMAN,
+            label = "translate_to_german",
+        )
+        /** Predefined key data for [KeyCode.TRANSLATE_TO_HINDI] */
+        val TRANSLATE_TO_HINDI = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TRANSLATE_TO_HINDI,
+            label = "translate_to_hindi",
+        )
+        /** Predefined key data for [KeyCode.LANGUAGE_PICKER] */
+        val LANGUAGE_PICKER = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.LANGUAGE_PICKER,
+            label = "language_picker",
         )
     }
 }
