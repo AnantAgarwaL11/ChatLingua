@@ -114,7 +114,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     val activeSmartbarEvaluator get() = _activeSmartbarEvaluator.asStateFlow()
     private val _lastCharactersEvaluator = MutableStateFlow<ComputingEvaluator>(DefaultComputingEvaluator)
     val lastCharactersEvaluator get() = _lastCharactersEvaluator.asStateFlow()
-    private var selectedTargetLanguage = "es" // Default Spanish
+
+    // Translation target handling
+    private val translationPrefs = appContext.getSharedPreferences("translation_settings", Context.MODE_PRIVATE)
+    private var selectedTargetLanguage = translationPrefs.getString("target_language", "es") ?: "es"
     private var longPressDetected = false
     private val longPressDelay = 500L
 
@@ -138,6 +141,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     keyboardCache.clear()
                 }
             }
+            // Ensure selectedTargetLanguage picks up persisted value even if prefs change elsewhere.
+            // (Harmless if unchanged.)
+            selectedTargetLanguage = translationPrefs.getString("target_language", selectedTargetLanguage) ?: selectedTargetLanguage
+
             prefs.keyboard.numberRow.asFlow().collectLatestIn(scope) {
                 updateActiveEvaluators {
                     keyboardCache.clear(KeyboardMode.CHARACTERS)
@@ -390,6 +397,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
         }
     }
+
     private fun getAllSupportedLanguages(): List<Pair<String, String>> {
         return listOf(
             "af" to "Afrikaans", "sq" to "Albanian", "am" to "Amharic", "ar" to "Arabic",
@@ -423,8 +431,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     private fun handleTranslateButtonPress() {
+        // Start tracking for a possible long press. If the press lasts >= longPressDelay,
+        // we cycle the language; otherwise release triggers translation.
         longPressDetected = false
-
         scope.launch {
             kotlinx.coroutines.delay(longPressDelay)
             if (!longPressDetected) {
@@ -435,6 +444,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     private fun handleTranslateButtonRelease() {
+        // Give the long-press coroutine a brief head start to flip the flag if needed.
         scope.launch {
             kotlinx.coroutines.delay(50)
             if (!longPressDetected) {
@@ -453,8 +463,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
         appContext.showShortToastSync("Target: $languageName (${nextIndex + 1}/${languages.size})")
 
-        val prefs = appContext.getSharedPreferences("translation_settings", Context.MODE_PRIVATE)
-        prefs.edit().putString("target_language", selectedTargetLanguage).apply()
+        translationPrefs.edit().putString("target_language", selectedTargetLanguage).apply()
     }
 
     /**
@@ -757,27 +766,28 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             try {
                 val textToTranslate = getTextToTranslate()
                 if (textToTranslate.isEmpty()) {
-                    appContext.showShortToast("No text to translate")
+                    appContext.showShortToastSync("No text to translate")
                     return@launch
                 }
 
-                appContext.showShortToast("Translating: '$textToTranslate'...")
+                val target = translationPrefs.getString("target_language", selectedTargetLanguage) ?: selectedTargetLanguage
+                val targetName = getLanguageName(target)
+                appContext.showShortToastSync("Translating to $targetName…")
 
                 val translatedText = translateService.translateText(
                     text = textToTranslate,
-                    targetLanguage = "en",
+                    targetLanguage = target,
                     sourceLanguage = "auto"
                 )
 
                 if (translatedText.isNotEmpty()) {
-                    appContext.showShortToast("Translation received: '$translatedText'") // ADD THIS
                     replaceSelectedTextWith(translatedText)
-                    appContext.showShortToast("Text replacement attempted") // ADD THIS
+                    appContext.showShortToastSync("Translated.")
                 } else {
-                    appContext.showShortToast("No translation received") // ADD THIS
+                    appContext.showShortToastSync("No translation received")
                 }
             } catch (e: Exception) {
-                appContext.showShortToast("Translation error: ${e.message}")
+                appContext.showShortToastSync("Translation error: ${e.message}")
             }
         }
     }
@@ -847,7 +857,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         if (cursor <= 0 || text.isEmpty()) return ""
 
         // Find word boundaries around cursor
-        val wordPattern = Pattern.compile("\\b\\w+\\b")
+        // Unicode-aware word pattern: letters + combining marks/digits/apostrophes/hyphens
+        val wordPattern = Pattern.compile("\\b\\p{L}[\\p{L}\\p{M}\\p{Nd}'-]*\\b", Pattern.UNICODE_CHARACTER_CLASS)
         val matcher = wordPattern.matcher(text)
 
         while (matcher.find()) {
@@ -872,8 +883,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
         // If text is selected, replace selection
         if (selection.isSelectionMode) {
-            appContext.showShortToastSync("About to replace with: '$translatedText'")
-            editorInstance.commitText(translatedText)
+            editorInstance.commitText(translatedText) // commitText replaces selection in standard IME flows
             return
         }
 
@@ -887,7 +897,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
 
         // Find word boundaries around cursor
-        val wordPattern = Pattern.compile("\\b\\w+\\b")
+        val wordPattern = Pattern.compile("\\b\\p{L}[\\p{L}\\p{M}\\p{Nd}'-]*\\b", Pattern.UNICODE_CHARACTER_CLASS)
         val matcher = wordPattern.matcher(text)
 
         while (matcher.find()) {
@@ -930,6 +940,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     override fun onInputKeyDown(data: KeyData) {
         when (data.code) {
+            // Wire translate key to long-press start
+            KeyCode.TRANSLATE -> handleTranslateButtonPress()
             KeyCode.ARROW_DOWN,
             KeyCode.ARROW_LEFT,
             KeyCode.ARROW_RIGHT,
@@ -946,6 +958,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     override fun onInputKeyUp(data: KeyData) = activeState.batchEdit {
         when (data.code) {
+            // Short press -> translate, long press already handled in press coroutine
+            KeyCode.TRANSLATE -> handleTranslateButtonRelease()
             KeyCode.ARROW_DOWN,
             KeyCode.ARROW_LEFT,
             KeyCode.ARROW_RIGHT,
@@ -1024,8 +1038,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.TOGGLE_INCOGNITO_MODE -> scope.launch { handleToggleIncognitoMode() }
             KeyCode.TOGGLE_AUTOCORRECT -> handleToggleAutocorrect()
             KeyCode.UNDO -> editorInstance.performUndo()
-            // ChatLingua Translation Keys
-            KeyCode.TRANSLATE -> handleTranslation()
+            // ChatLingua Translation Keys (explicit targets remain unchanged)
             KeyCode.TRANSLATE_TO_ENGLISH -> handleTranslationToLanguage("en")
             KeyCode.TRANSLATE_TO_SPANISH -> handleTranslationToLanguage("es")
             KeyCode.TRANSLATE_TO_FRENCH -> handleTranslationToLanguage("fr")
